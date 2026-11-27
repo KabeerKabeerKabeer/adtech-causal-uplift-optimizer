@@ -1,4 +1,4 @@
-"""Self-contained T-Learner, X-Learner, and LightGBM Transformed Outcome Uplift models."""
+"""Causal uplift estimators (T-Learner, X-Learner, LightGBM Uplift) & Propensity Baseline."""
 
 from __future__ import annotations
 
@@ -63,6 +63,97 @@ def _fit_oof_propensity(
     full_pipe = _make_propensity_pipeline(seed)
     full_pipe.fit(X, w)
     return oof, full_pipe
+
+
+class PropensityBaseline:
+    """Conventional non-causal baseline predicting P(Y=1|X) ignoring treatment."""
+
+    def __init__(
+        self,
+        n_estimators: int = 400,
+        learning_rate: float = 0.05,
+        num_leaves: int = 31,
+        max_depth: int = 5,
+        min_child_samples: int = 100,
+        reg_lambda: float = 5.0,
+        n_jobs: int = 4,
+        random_state: int = 42,
+    ) -> None:
+        self.n_estimators = n_estimators
+        self.learning_rate = learning_rate
+        self.num_leaves = num_leaves
+        self.max_depth = max_depth
+        self.min_child_samples = min_child_samples
+        self.reg_lambda = reg_lambda
+        self.n_jobs = n_jobs
+        self.random_state = random_state
+        self.model_: lgb.LGBMClassifier | None = None
+
+    def get_params(self) -> dict[str, int | float | str]:
+        return {
+            "model_type": "PropensityBaseline",
+            "n_estimators": self.n_estimators,
+            "learning_rate": self.learning_rate,
+            "num_leaves": self.num_leaves,
+            "max_depth": self.max_depth,
+            "min_child_samples": self.min_child_samples,
+            "reg_lambda": self.reg_lambda,
+            "n_jobs": self.n_jobs,
+            "random_state": self.random_state,
+        }
+
+    def fit(
+        self,
+        X: np.ndarray,
+        y: np.ndarray,
+        w: np.ndarray,
+        X_val: np.ndarray | None = None,
+        y_val: np.ndarray | None = None,
+        w_val: np.ndarray | None = None,
+    ) -> PropensityBaseline:
+        del w_val
+        x_arr, y_arr, _ = _validate_inputs(X, y, w)
+        if y_arr is None:
+            raise ValueError("y must be provided to fit().")
+
+        clf = lgb.LGBMClassifier(
+            n_estimators=self.n_estimators,
+            learning_rate=self.learning_rate,
+            num_leaves=self.num_leaves,
+            max_depth=self.max_depth,
+            min_child_samples=self.min_child_samples,
+            subsample=0.8,
+            subsample_freq=1,
+            colsample_bytree=0.8,
+            reg_lambda=self.reg_lambda,
+            n_jobs=self.n_jobs,
+            random_state=self.random_state,
+            verbose=-1,
+        )
+        if X_val is not None and y_val is not None:
+            xv_arr, yv_arr, _ = _validate_inputs(X_val, y_val)
+            assert yv_arr is not None
+            if np.sum(yv_arr) > 0:
+                clf.fit(
+                    x_arr,
+                    y_arr.astype(np.int8),
+                    eval_X=xv_arr,
+                    eval_y=yv_arr.astype(np.int8),
+                    callbacks=[lgb.early_stopping(30, verbose=False)],
+                )
+            else:
+                clf.fit(x_arr, y_arr.astype(np.int8))
+        else:
+            clf.fit(x_arr, y_arr.astype(np.int8))
+
+        self.model_ = clf
+        return self
+
+    def predict(self, X: np.ndarray) -> np.ndarray:
+        if self.model_ is None:
+            raise RuntimeError("Model must be fitted before calling predict().")
+        x_arr, _, _ = _validate_inputs(X)
+        return self.model_.predict_proba(x_arr)[:, 1].astype(np.float64)
 
 
 class TLearner:
@@ -180,11 +271,11 @@ class TLearner:
 
 
 class XLearner:
-    """Kunzel et al. (2019) X-Learner with OOF Stage-1 imputation and clipped propensity."""
+    """Kunzel et al. (2019) X-Learner with OOF Stage-1 imputation & validation early stopping."""
 
     def __init__(
         self,
-        n_estimators: int = 350,
+        n_estimators: int = 400,
         learning_rate: float = 0.05,
         num_leaves: int = 31,
         max_depth: int = 5,
@@ -268,10 +359,16 @@ class XLearner:
         y_val: np.ndarray | None = None,
         w_val: np.ndarray | None = None,
     ) -> XLearner:
-        del X_val, y_val, w_val
         x_arr, y_arr, w_arr = _validate_inputs(X, y, w)
         if y_arr is None or w_arr is None:
             raise ValueError("y and w must be provided to fit().")
+
+        has_val = X_val is not None and y_val is not None and w_val is not None
+        xv_arr: np.ndarray | None = None
+        yv_arr: np.ndarray | None = None
+        wv_arr: np.ndarray | None = None
+        if has_val:
+            xv_arr, yv_arr, wv_arr = _validate_inputs(X_val, y_val, w_val)
 
         _, self.propensity_model_ = _fit_oof_propensity(
             x_arr,
@@ -282,25 +379,61 @@ class XLearner:
             seed=self.random_state,
         )
 
-        # Stage 1 (OOF cross-fitted): estimate mu0(X_treated) and mu1(X_control)
+        # Stage 1 (OOF cross-fitted with fair validation early stopping)
         skf = StratifiedKFold(n_splits=self.n_splits, shuffle=True, random_state=self.random_state)
         strat = (w_arr.astype(np.int8) * 2) + y_arr.astype(np.int8)
         mu0_oof = np.zeros(len(x_arr), dtype=np.float64)
         mu1_oof = np.zeros(len(x_arr), dtype=np.float64)
+        mu0_val_accum = np.zeros(len(xv_arr), dtype=np.float64) if xv_arr is not None else None
+        mu1_val_accum = np.zeros(len(xv_arr), dtype=np.float64) if xv_arr is not None else None
 
         for fold_idx, (tr_idx, va_idx) in enumerate(skf.split(x_arr, strat)):
             x_tr, y_tr, w_tr = x_arr[tr_idx], y_arr[tr_idx], w_arr[tr_idx]
             x_va = x_arr[va_idx]
 
             clf1 = self._build_clf(10 + fold_idx)
-            clf1.fit(x_tr[w_tr == 1], y_tr[w_tr == 1].astype(np.int8))
+            if (
+                xv_arr is not None
+                and yv_arr is not None
+                and wv_arr is not None
+                and np.any(wv_arr == 1)
+                and np.sum(yv_arr[wv_arr == 1]) > 0
+            ):
+                clf1.fit(
+                    x_tr[w_tr == 1],
+                    y_tr[w_tr == 1].astype(np.int8),
+                    eval_X=xv_arr[wv_arr == 1],
+                    eval_y=yv_arr[wv_arr == 1].astype(np.int8),
+                    callbacks=[lgb.early_stopping(30, verbose=False)],
+                )
+            else:
+                clf1.fit(x_tr[w_tr == 1], y_tr[w_tr == 1].astype(np.int8))
             mu1_oof[va_idx] = clf1.predict_proba(x_va)[:, 1]
+            if mu1_val_accum is not None and xv_arr is not None:
+                mu1_val_accum += clf1.predict_proba(xv_arr)[:, 1] / float(self.n_splits)
 
             clf0 = self._build_clf(20 + fold_idx)
-            clf0.fit(x_tr[w_tr == 0], y_tr[w_tr == 0].astype(np.int8))
+            if (
+                xv_arr is not None
+                and yv_arr is not None
+                and wv_arr is not None
+                and np.any(wv_arr == 0)
+                and np.sum(yv_arr[wv_arr == 0]) > 0
+            ):
+                clf0.fit(
+                    x_tr[w_tr == 0],
+                    y_tr[w_tr == 0].astype(np.int8),
+                    eval_X=xv_arr[wv_arr == 0],
+                    eval_y=yv_arr[wv_arr == 0].astype(np.int8),
+                    callbacks=[lgb.early_stopping(30, verbose=False)],
+                )
+            else:
+                clf0.fit(x_tr[w_tr == 0], y_tr[w_tr == 0].astype(np.int8))
             mu0_oof[va_idx] = clf0.predict_proba(x_va)[:, 1]
+            if mu0_val_accum is not None and xv_arr is not None:
+                mu0_val_accum += clf0.predict_proba(xv_arr)[:, 1] / float(self.n_splits)
 
-        # Stage 2: Impute counterfactual residuals and fit CATE regressors
+        # Stage 2: Impute counterfactual residuals and fit early-stopped CATE regressors
         t_mask = w_arr == 1
         c_mask = w_arr == 0
         d1 = y_arr[t_mask] - mu0_oof[t_mask]
@@ -308,8 +441,44 @@ class XLearner:
 
         self.tau1_ = self._build_reg(30)
         self.tau0_ = self._build_reg(40)
-        self.tau1_.fit(x_arr[t_mask], d1)
-        self.tau0_.fit(x_arr[c_mask], d0)
+
+        if (
+            xv_arr is not None
+            and yv_arr is not None
+            and wv_arr is not None
+            and mu0_val_accum is not None
+            and mu1_val_accum is not None
+        ):
+            tv_mask = wv_arr == 1
+            cv_mask = wv_arr == 0
+            d1_val = yv_arr[tv_mask] - mu0_val_accum[tv_mask]
+            d0_val = mu1_val_accum[cv_mask] - yv_arr[cv_mask]
+
+            if np.any(tv_mask):
+                self.tau1_.fit(
+                    x_arr[t_mask],
+                    d1,
+                    eval_X=xv_arr[tv_mask],
+                    eval_y=d1_val,
+                    callbacks=[lgb.early_stopping(30, verbose=False)],
+                )
+            else:
+                self.tau1_.fit(x_arr[t_mask], d1)
+
+            if np.any(cv_mask):
+                self.tau0_.fit(
+                    x_arr[c_mask],
+                    d0,
+                    eval_X=xv_arr[cv_mask],
+                    eval_y=d0_val,
+                    callbacks=[lgb.early_stopping(30, verbose=False)],
+                )
+            else:
+                self.tau0_.fit(x_arr[c_mask], d0)
+        else:
+            self.tau1_.fit(x_arr[t_mask], d1)
+            self.tau0_.fit(x_arr[c_mask], d0)
+
         return self
 
     def predict(self, X: np.ndarray) -> np.ndarray:
@@ -386,12 +555,11 @@ class LightGBMUplift:
         y_val: np.ndarray | None = None,
         w_val: np.ndarray | None = None,
     ) -> LightGBMUplift:
-        del X_val, y_val, w_val
         x_arr, y_arr, w_arr = _validate_inputs(X, y, w)
         if y_arr is None or w_arr is None:
             raise ValueError("y and w must be provided to fit().")
 
-        e_oof, _ = _fit_oof_propensity(
+        e_oof, prop_pipe = _fit_oof_propensity(
             x_arr,
             w_arr,
             n_splits=self.n_splits,
@@ -399,6 +567,19 @@ class LightGBMUplift:
             clip_max=self.clip_max,
             seed=self.random_state,
         )
+
+        has_val = X_val is not None and y_val is not None and w_val is not None
+        xv_arr: np.ndarray | None = None
+        yv_arr: np.ndarray | None = None
+        wv_arr: np.ndarray | None = None
+        e_val: np.ndarray | None = None
+        if has_val:
+            xv_arr, yv_arr, wv_arr = _validate_inputs(X_val, y_val, w_val)
+            e_val = np.clip(
+                prop_pipe.predict_proba(xv_arr)[:, 1],
+                self.clip_min,
+                self.clip_max,
+            )
 
         if self.mode == "transformed_outcome":
             w_float = w_arr.astype(np.float64)
@@ -417,7 +598,23 @@ class LightGBMUplift:
                 random_state=self.random_state,
                 verbose=-1,
             )
-            reg.fit(x_arr, y_star)
+            if (
+                xv_arr is not None
+                and yv_arr is not None
+                and wv_arr is not None
+                and e_val is not None
+            ):
+                wv_float = wv_arr.astype(np.float64)
+                y_star_val = yv_arr * ((wv_float - e_val) / (e_val * (1.0 - e_val)))
+                reg.fit(
+                    x_arr,
+                    y_star,
+                    eval_X=xv_arr,
+                    eval_y=y_star_val,
+                    callbacks=[lgb.early_stopping(30, verbose=False)],
+                )
+            else:
+                reg.fit(x_arr, y_star)
             self.model_ = reg
         else:
             # IPW-balanced Jaskowski-Jaroszewicz Class Transformation
@@ -438,7 +635,26 @@ class LightGBMUplift:
                 random_state=self.random_state,
                 verbose=-1,
             )
-            clf.fit(x_arr, z, sample_weight=sample_weight)
+            if (
+                xv_arr is not None
+                and yv_arr is not None
+                and wv_arr is not None
+                and e_val is not None
+            ):
+                wv_float = wv_arr.astype(np.float64)
+                z_val = ((yv_arr * wv_float) + ((1.0 - yv_arr) * (1.0 - wv_float))).astype(np.int8)
+                sw_val = np.where(wv_arr == 1, 1.0 / (2.0 * e_val), 1.0 / (2.0 * (1.0 - e_val)))
+                clf.fit(
+                    x_arr,
+                    z,
+                    sample_weight=sample_weight,
+                    eval_X=xv_arr,
+                    eval_y=z_val,
+                    eval_sample_weight=[sw_val],
+                    callbacks=[lgb.early_stopping(30, verbose=False)],
+                )
+            else:
+                clf.fit(x_arr, z, sample_weight=sample_weight)
             self.model_ = clf
         return self
 

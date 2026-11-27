@@ -1,158 +1,116 @@
 # AdTech Causal Uplift & Marketing Budget Optimizer
 
-> **Project Category:** Causal Inference / AdTech Growth ML & Spend Optimization  
-> **Target Audience:** TensorOps Data Science & Applied ML Hiring Team  
-> **Author:** Kabeer Ali (`github.com/kabeerkabeerkabeer`)  
-> **Hardware Baseline:** Windows 11 · Intel Core i7-10510U (4C/8T) · 15.8 GB RAM · CPU-only (Zero GPU Required)
+[![CI](https://github.com/KabeerKabeerKabeer/adtech-causal-uplift-optimizer/actions/workflows/ci.yml/badge.svg)](https://github.com/KabeerKabeerKabeer/adtech-causal-uplift-optimizer/actions/workflows/ci.yml)
+![Python 3.12](https://img.shields.io/badge/python-3.12-3776AB?logo=python&logoColor=white)
+![LightGBM](https://img.shields.io/badge/LightGBM-4.7-9ACD32)
+![MLflow](https://img.shields.io/badge/MLflow-3.18-0194E2?logo=mlflow&logoColor=white)
+![FastAPI](https://img.shields.io/badge/FastAPI-RTB%20API-009688?logo=fastapi&logoColor=white)
+![Ruff](https://img.shields.io/badge/code%20style-ruff-D7FF64)
 
-`Python 3.12` · `uv 0.12.13` · `LightGBM 4.7` · `scikit-learn 1.9` · `MLflow 3.18` · `PyArrow` · `Criteo Uplift v2.1`
+End-to-end **Causal Uplift Modeling**, **Zero-Leakage Marketing Budget Optimization**, and **Real-Time Bidding (RTB) Scoring Service** built on a stratified `1,000,000`-row slice of the **Criteo Uplift Modeling v2.1** randomized controlled trial (`13.98M` records, `85/15` treatment/control).
 
----
+Instead of blindly targeting blanket audiences where ad cost exceeds average incremental lift (`ATE = +0.115 pp` vs. `0.160 pp` breakeven), this system estimates individual Conditional Average Treatment Effects ($\tau(x) = P(Y=1 \mid X=x, W=1) - P(Y=1 \mid X=x, W=0)$), selects the optimal targeting cutoff $b^*$ strictly on validation data, verifies out-of-sample profit with **1,000-resample bootstrap 95% confidence intervals**, and serves calibrated max-bid decisions over **FastAPI**.
 
-## Executive Summary — Solving the AdTech Profit Leak
-
-Conventional conversion-propensity models predict who is likely to buy (`P(Y = 1 | X = x)`), which causes AdTech campaigns to overspend on **Sure Things** (users who convert organically without seeing an ad) and accidentally target **Sleeping Dogs** (users whose purchase probability drops when exposed to an ad). Neither group generates incremental revenue, yet both consume impression spend.
-
-This project implements a production-grade **Causal Uplift & Marketing Budget Optimization** pipeline on the **Criteo Uplift Modeling v2.1** randomized controlled trial (`13,979,592` rows, `16` columns, `~85%` treatment / `~15%` control, `~4.70%` visit rate, `~0.292%` conversion rate). Rather than predicting raw conversion probability, the pipeline estimates individual Conditional Average Treatment Effects (CATE):
-
-```text
-tau(x) = P(Y = 1 | X = x, W = 1) - P(Y = 1 | X = x, W = 0)
-```
-
-Using a stratified `1,000,000`-row CPU slice (`~49.59 MiB` in `float32`/`int8`), three complementary causal estimators—**T-Learner**, **X-Learner** (Künzel et al., 2019), and **LightGBM Uplift** (Athey–Imbens Transformed Outcome + IPW Class Transformation)—are trained across both `conversion` and `visit` targets, tracked in **MLflow** (`sqlite:///mlflow.db`), and passed into a **Unit-Economics Budget Optimizer** that identifies the profit-maximizing targeting cutoff `b*` across audience spend fractions `b in [5%, 100%]`.
+![Zero-Leakage Net Profit & ROI vs Targeting Budget](./reports/figures/net_roi_vs_budget.png)
 
 ---
 
-## Blueprint Navigation Hub
+## Executive Impact (Held-Out Test Set, `N = 200,000`)
 
-Follow this blueprint strictly in milestone order (`M0` through `M4`). Each guide includes exact Windows 11 PowerShell 5.1 commands, complete Python specifications, verification gates, and side-by-side Git/GitHub commits.
+All metrics below are generated directly from local executed artifacts ([reports/audit_summary.json](./reports/audit_summary.json), [reports/metrics.json](./reports/metrics.json), [reports/budget_sensitivity.csv](./reports/budget_sensitivity.csv)) on `M = 1,000,000` campaign volume (`c_ad = $0.08`, `v_conv = $50.00`). Model selection and optimal spend cutoff `b*` were frozen strictly on the **validation split (`200K`)** and evaluated once on the **held-out test split (`200K`)**.
 
-| Milestone | Guide | Scope & Deliverables | Git Checkpoint |
-| :---: | :--- | :--- | :--- |
-| **Orientation** | [START_HERE.md](./START_HERE.md) | Hardware/RAM budget (`<= 2.5 GB`), full repository tree, M0–M4 checklist, PS 5.1 pitfall card | Overview |
-| **M0** | [docs/00_prerequisites_and_git_setup.md](./docs/00_prerequisites_and_git_setup.md) | `Git.Git`, `GitHub.cli`, `Microsoft.VCRedist.2015+.x64` (`winget`), PATH refresh, `uv sync`, scaffold BOM checks | `chore(m0): initialize scaffold` |
-| **M1** | [docs/01_criteo_ingestion_and_stratified_slice.md](./docs/01_criteo_ingestion_and_stratified_slice.md) | Hugging Face Criteo v2.1 stream (`311.4 MB`), 250K chunked `float32`/`int8` 1M Parquet slice, SMD & ATE audit | `feat(m1): ingestion and audit` |
-| **M2** | [docs/02_causal_uplift_models_and_mlflow.md](./docs/02_causal_uplift_models_and_mlflow.md) | Stratified 60/20/20 split, `TLearner`, `XLearner`, `LightGBMUplift`, Qini/AUQC/AUUC, MLflow SQLite (`conversion` & `visit`) | `feat(m2): uplift models & mlflow` |
-| **M3** | [docs/03_roi_charts_and_budget_optimizer.md](./docs/03_roi_charts_and_budget_optimizer.md) | Net Profit/ROI budget optimizer (`b*`), 12-cell sensitivity grid, 3 Matplotlib/Seaborn `300 DPI` executive charts | `feat(m3): roi charts & optimizer` |
-| **M4** | [docs/04_executive_readme_and_portfolio_polish.md](./docs/04_executive_readme_and_portfolio_polish.md) | `tests/test_uplift.py`, `ruff` + `pytest` gate, zero-fabrication `README.md` population, TensorOps talking points, `v1.0.0` tag | `docs(m4): portfolio polish & v1.0.0` |
+| Metric | Blanket Targeting (`100%`) | `X-Learner` Targeted (`Val b* = 18%`) | Lift / Impact |
+| :--- | :---: | :---: | :---: |
+| **Audience Targeted / Spend** | `1,000,000` (`$80,000`) | `180,000` (`$14,400`) | **`-82%` Ad Spend Saved** |
+| **Held-Out Net Profit (USD)** | `-$22,254.90` | **`+$29,278.16`** *(95% CI: `[$299.60, $56,355.60]`)* | **`+$51,533.06`** *(95% CI: `[$42,767, $61,432]`)* |
+| **Held-Out Net ROI (%)** | `-27.8%` | **`+203.3%`** *(95% CI: `[+2.1%, +391.4%]`)* | **`+231.1 pp` ROI Swing** |
+| **CATE Calibration Error (Deciles)** | — | **RMSE `0.0531 pp`** (`MAE 0.0332 pp`) | Calibrated for RTB bid shading |
 
 ---
 
-## System & Causal Pipeline Architecture
+## Verified Model Benchmark (Fair Early-Stopping Parity)
 
-```text
-┌─────────────────────────────────────────────────────────────────────────────┐
-│  1. Data Acquisition & Two-Pass Streaming Ingestion (Peak RSS < 150 MB)     │
-│  Hugging Face Criteo v2.1 (.csv.gz, 311,422,618 bytes, 13,979,592 rows)     │
-│       │                                                                     │
-│       ▼  250K-row chunked float32/int8 stream (Pass 1 strata -> Pass 2)     │
-│  data/processed/criteo_uplift_1m.parquet (~49.59 MiB RAM, 52 bytes/row)     │
-└──────────────────────────────────────┬──────────────────────────────────────┘
-                                       │
-                                       ▼
-┌─────────────────────────────────────────────────────────────────────────────┐
-│  2. RCT Randomization & Balance Audit                                       │
-│  Austin Pooled |SMD| < 0.05 across f0..f11 · Baseline ATE & 95% Neyman CI   │
-│  Outputs: reports/audit_summary.json + reports/figures/covariate_balance_smd│
-└──────────────────────────────────────┬──────────────────────────────────────┘
-                                       │
-                                       ▼
-┌─────────────────────────────────────────────────────────────────────────────┐
-│  3. Stratified 60/20/20 Split & Causal Uplift Modeling (MLflow 3.18 SQLite) │
-│  Train (600K) · Val (200K) · Test (200K) stratified on (treatment, conv.)   │
-│   ├── TLearner        : Dual LGBMClassifier (mu1 - mu0)                     │
-│   ├── XLearner        : OOF mu0/mu1 + imputed residuals + clipped e(x)      │
-│   └── LightGBMUplift  : Athey-Imbens Transformed Outcome (+ IPW-CT mode)    │
-│  Logged to sqlite:///mlflow.db across [conversion, visit] -> metrics.json   │
-└──────────────────────────────────────┬──────────────────────────────────────┘
-                                       │
-                                       ▼
-┌─────────────────────────────────────────────────────────────────────────────┐
-│  4. Executive ROI Charts & Marketing Budget Optimizer                       │
-│  IncrConv(b) = (Q(k) / N_T) * (b * M) -> Maximize NetProfit(b) = Rev - Cost │
-│   ├── reports/figures/qini_curves.png          (Multi-model vs Random/Oracle│
-│   ├── reports/figures/uplift_by_decile.png     (D1..D10 with 95% SE bars)   │
-│   ├── reports/figures/net_roi_vs_budget.png    (Net Profit & ROI vs b*)     │
-│   └── reports/budget_sensitivity.csv           (12-cell cost/value matrix)  │
-└─────────────────────────────────────────────────────────────────────────────┘
-```
+Every estimator trains on an identical stratified `600K / 200K / 200K` split with validation early stopping (`30` rounds) and is tracked in **MLflow** (`sqlite:///mlflow.db`, `8` runs across `conversion` and `16x` denser `visit`):
 
----
-
-## Verified Dataset & Causal Modeling Methodology
-
-| Component | Verified Specification & Rationale |
-| :--- | :--- |
-| **Authoritative Source** | Hugging Face `criteo-research-uplift-v2.1.csv.gz` (`311,422,618` bytes / `297 MiB`, `13,979,592` rows). Legacy `go.criteo.net` and `scikit-uplift` S3 URLs return `HTTP 404` and are intentionally avoided. |
-| **Exact 16-Col Schema** | `f0, f1, f2, f3, f4, f5, f6, f7, f8, f9, f10, f11` (`float32`), plus `treatment, conversion, visit, exposure` (`int8`) — `52 bytes/row` (`-59.38%` RAM vs default `float64`/`int64`). |
-| **RCT Baseline Facts** | `~85%` treatment / `~15%` control allocation; `~4.70%` visit rate; `~0.292%` conversion rate. Dual-target training guards against sparse-conversion variance. |
-| **`TLearner`** | Independent `LGBMClassifier` response models `mu1(x)` and `mu0(x)` with validation early stopping; clean baseline despite Criteo's 5.67x treated-to-control imbalance. |
-| **`XLearner`** | 3-fold out-of-fold Stage-1 response models impute counterfactual residuals (`D1 = Y1 - mu0(X1)`, `D0 = mu1(X0) - Y0`), weighted by clipped OOF propensity `e(x) in [0.01, 0.99]`. |
-| **`LightGBMUplift`** | Single-model direct CATE estimation via Athey–Imbens `transformed_outcome` (`Z_TO`, unbiased mean equal to ATE) plus IPW-weighted `class_transformation` avoiding the `-0.70` naive bias at `p = 0.85`. |
-
----
-
-## Verified Empirical Results & Budget Optimization Impact
-
-> **Verified Local Execution (`scripts/verify_and_summarize.py`):** Every figure below is generated directly from local executed artifacts ([reports/audit_summary.json](./reports/audit_summary.json), [reports/metrics.json](./reports/metrics.json), and [reports/budget_sensitivity.csv](./reports/budget_sensitivity.csv)) on the `1,000,000`-row stratified Criteo Uplift v2.1 slice (`850,000` treated / `150,000` control; `treatment_ratio = 0.8500`; `max |SMD| = 0.04507 < 0.05`; `600K` train / `200K` val / `200K` test).
-
-### Model Leaderboard & Budget Cutoff Summary
-
-| Model | Target | Normalized AUQC | AUUC | Uplift@20% | Peak Net Profit (USD) | Optimal Budget (`b*`) |
+| Model | Target | Val AUQC | Test AUQC | Test AUUC | Test Uplift@10% | Test Uplift@20% |
 | :--- | :---: | :---: | :---: | :---: | :---: | :---: |
-| **T-Learner** | `conversion` | 0.1398 | 0.1388 | 0.00458 | $32,841.40 | 10% |
-| **X-Learner** | `conversion` | 0.1028 | 0.1021 | 0.00381 | — | — |
-| **LightGBM Uplift (`Z_TO`)** | `conversion` | 0.1192 | 0.1185 | 0.00403 | — | — |
-| **T-Learner** | `visit` | 0.0457 | 0.0464 | 0.02901 | — | — |
-| **X-Learner** | `visit` | 0.0407 | 0.0412 | 0.02727 | — | — |
-| **LightGBM Uplift (`Z_TO`)** | `visit` | 0.0399 | 0.0402 | 0.02672 | — | — |
+| **X-Learner** *(Val Winner)* | `conversion` | **0.2113** | **0.1540** | **0.1532** | +0.843 pp | +0.455 pp |
+| **T-Learner** | `conversion` | 0.1720 | 0.1398 | 0.1388 | +0.817 pp | +0.458 pp |
+| **LightGBM Uplift (`Z_TO`)** | `conversion` | 0.1307 | 0.1275 | 0.1271 | +0.753 pp | +0.413 pp |
+| **Propensity Baseline `P(Y=1\|X)`** | `conversion` | 0.1847 | 0.2036 | 0.2026 | +0.934 pp | +0.503 pp |
+| **LightGBM Uplift (`Z_TO`)** | `visit` | **0.1103** | **0.0691** | **0.0700** | +5.292 pp | +3.481 pp |
+| **X-Learner** | `visit` | 0.0876 | 0.0592 | 0.0600 | +4.878 pp | +3.044 pp |
+| **T-Learner** | `visit` | 0.0893 | 0.0457 | 0.0464 | +4.614 pp | +2.901 pp |
+| **Propensity Baseline `P(Y=1\|X)`** | `visit` | 0.0944 | 0.0823 | 0.0838 | +5.379 pp | +3.697 pp |
 
-**Executive Budget Optimization Takeaway (`M = 1,000,000` users, `c_ad = $0.08`, `v_conv = $50.00`):**
-- **Best Conversion Uplift Model:** **T-Learner** (`Normalized AUQC = 0.1398`, `AUUC = 0.1388`, `Uplift@10% = +0.817 pp`, `Uplift@20% = +0.458 pp`), confirmed across the `16x` denser `visit` target (`Normalized AUQC = 0.0457`, `Uplift@20% = +2.901 pp`).
-- **Optimal Targeting Cutoff (`b*`):** Target only the **top `10%`** predicted persuadables (`$8,000` spend vs. `$80,000` blanket spend — **saving `90%` of ad budget**).
-- **Net Profit & ROI Impact:** Delivers **`$32,841.40` Peak Net Profit (`+410.5%` Net ROI)** from `~817` incremental conversions, versus **`-$22,254.90` (`-27.8%` Net ROI)** under 100% blanket targeting — a **`+$55,096.30` profit lift** per 1M-user campaign. Full 12-scenario unit-economics stress test in [reports/budget_sensitivity.csv](./reports/budget_sensitivity.csv).
+### Key Scientific Takeaways
 
-### Executive ROI Visuals
+1. **Why `X-Learner` Wins Among Causal Estimators:** Under Criteo's `85/15` imbalance, control response models train on `5.67x` fewer rows (`~90K` vs `~510K`). With fair early stopping across both Stage-1 and Stage-2, `X-Learner` weights $\hat{\tau}_0$ by $\hat{e}(x) \approx 0.85$ and outperforms `T-Learner` (`+0.0142` Test AUQC on `conversion`, `+0.0135` on `visit`).
+2. **Honest Benchmark vs. Propensity Baseline `P(Y=1|X)`:** On Criteo v2.1, conversion is ultra-rare (`0.292%`) and treatment effect is strongly multiplicative with baseline purchase intent (`+59%` relative lift, minimal Sleeping Dogs). As a result, a non-causal `PropensityBaseline` achieves strong Qini ranking (`Test AUQC = 0.2036`, `$33,500.83` at `b* = 18%`, overlapping `X-Learner`'s 95% CI). **Crucially, however, propensity cannot set RTB bids:** it predicts $P(Y=1 \mid X)$ rather than calibrated incremental lift $\hat{\tau}(x)$, overstating true incrementality by `2.5x–3x`. `X-Learner` provides calibrated CATE (`RMSE = 0.0531 pp`) directly usable for $\text{MaxBid}(x) = v_{\text{conv}} \cdot \hat{\tau}(x)$.
+3. **ITT vs. Ad Exposure (Wald LATE & CPM Concentration):** Although `85%` of users are assigned to `treatment = 1`, only **`3.59%`** actually receive an impression (`exposure = 1`), yielding a **Wald LATE of `+3.22 pp`** among exposed users. Moreover, top-`18%` persuadables exhibit a **`12.50%` exposure rate (`3.5x` average)**—showing that under impression-realized CPM pricing (`$2.25`/exposed user), spend concentrates heavily in high-intent deciles and requires CPM `< $1.81`/exposed user to break even (still cutting blanket loss by `70%`: `-$6,940` vs. `-$23,017`).
 
-![Multi-Model Qini Curves](./reports/figures/qini_curves.png)
+---
 
-![Uplift by Decile with 95% Neyman SE](./reports/figures/uplift_by_decile.png)
+## Diagnostic & Causal Visuals
 
-![Net Profit and Net ROI vs Ad Budget](./reports/figures/net_roi_vs_budget.png)
+![Multi-Model Qini Curves vs Propensity Baseline](./reports/figures/qini_curves.png)
+
+![Held-Out Uplift by Decile & CATE Calibration](./reports/figures/uplift_by_decile.png)
+
+![Causal Feature Importance (Qini Permutation)](./reports/figures/causal_feature_importance.png)
 
 ![RCT Covariate Balance Audit](./reports/figures/covariate_balance_smd.png)
 
+*Full 12-scenario unit-economics sensitivity matrix (`ad_cost` $\in [\$0.03, \$0.12]$, `conversion_value` $\in [\$30, \$80]$) is tracked in [reports/budget_sensitivity.csv](./reports/budget_sensitivity.csv).*
+
 ---
 
-## Quickstart (Windows 11 PowerShell 5.1 & `uv`)
+## Quickstart
 
-Complete Milestone `M0` in [docs/00_prerequisites_and_git_setup.md](./docs/00_prerequisites_and_git_setup.md) first, then run the pipeline step by step in Windows PowerShell 5.1 (one command per line—do not use `&&`):
+### 1. Run the Full Pipeline (`uv` + Python 3.12)
 
-```powershell
-Set-Location C:\Users\clain\Desktop\AdTech-Causal-Uplift-Optimizer
-Copy-Item .env.example .env
-uv sync
+```bash
+cp .env.example .env
+uv sync --group dev
+
+# 1. Stream 13.98M Criteo v2.1 rows into 1M stratified float32/int8 Parquet (< 150 MB Peak RSS)
 uv run python -m src.adtech_uplift.data.download
 uv run python -m src.adtech_uplift.data.ingest
 uv run python -m src.adtech_uplift.data.audit
+
+# 2. Train Propensity Baseline + T/X/LightGBM Uplift (8 MLflow runs + permutation importance)
 uv run python -m src.adtech_uplift.models.train
+
+# 3. Zero-leakage Val -> Test budget optimization, 1,000-bootstrap CIs & 300-DPI figures
 uv run python -m src.adtech_uplift.optimization.charts
-uv run pytest -v
+
+# 4. Run quality gate (lint, format, zero-warning offline test suite, artifact summary)
+uv run ruff check src tests scripts
+uv run pytest -W error -v
+uv run python -m scripts.verify_and_summarize
 ```
 
-To inspect MLflow runs locally after Milestone 2:
+### 2. Real-Time Bidding Scoring API (`FastAPI` / Docker)
 
-```powershell
+```bash
+uv run uvicorn src.adtech_uplift.serving.api:app --host 0.0.0.0 --port 8000
+```
+
+```bash
+curl -X POST http://localhost:8000/score \
+  -H "Content-Type: application/json" \
+  -d '{"users":[{"f0":19.6,"f1":10.1,"f2":8.4,"f3":4.2,"f4":10.3,"f5":4.0,"f6":-4.1,"f7":5.1,"f8":3.9,"f9":16.0,"f10":5.3,"f11":-0.17}]}'
+```
+
+Inspect logged MLflow experiments locally:
+
+```bash
 uv run mlflow ui --backend-store-uri sqlite:///mlflow.db
 ```
 
 ---
 
-## Engineering Standards & Project Layout
+## Documentation
 
-- **Bounded CPU Memory (`<= 2.5 GB` Peak RSS):** Two-pass `250,000`-row streaming ingestion (`float32`/`int8`) holds peak ingestion RAM below `150 MB` and the `1,000,000`-row slice at `~49.59 MiB`.
-- **Zero-Division & Tie-Breaking Guards:** `qini_curve`, `compute_uplift_metrics`, and `compute_uplift_by_decile` explicitly guard `N_C == 0`, `N_T == 0`, constant-prediction ties, and `pd.qcut` duplicate bin edges via `rank(method="first", ascending=False)`.
-- **Windows 11 Compatibility:** Handles VC++ OpenMP preload (`import sklearn` before `lightgbm`), UTF-8 no-BOM scaffolds, `sqlite:///mlflow.db` URIs, and strict PowerShell 5.1 syntax.
-- **Reproducible Quality Gate:** Enforced via `ruff` (`E, F, W, I, UP, B, SIM, S`) and offline synthetic RCT unit/E2E tests in `tests/test_uplift.py` (`pytest -W error`).
-
-See [START_HERE.md](./START_HERE.md) for the complete repository tree and milestone checklist.
+- **[Causal Methodology & Experimental Design](./docs/methodology.md):** Identification, Austin SMD audit, fair early-stopping meta-learners, Propensity vs. CATE RTB analysis, zero-leakage bootstrap CIs, and ITT vs. Wald LATE.
+- **[System Architecture & Engineering Design](./docs/architecture.md):** Two-pass `250K`-chunk streaming memory proof (`<= 2.5 GB` RSS), repository layout, FastAPI `/score` contract, Dockerfile, and GitHub Actions CI.

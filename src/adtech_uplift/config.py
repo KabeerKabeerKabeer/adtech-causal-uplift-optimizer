@@ -41,6 +41,7 @@ DEFAULT_EXPERIMENT_NAME: str = os.getenv("MLFLOW_EXPERIMENT_NAME", "criteo-causa
 
 DEFAULT_CAMPAIGN_SIZE: int = int(os.getenv("CAMPAIGN_SIZE", "1000000"))
 DEFAULT_AD_COST_USD: float = float(os.getenv("CAMPAIGN_AD_COST_USD", "0.08"))
+DEFAULT_IMPRESSION_COST_USD: float = float(os.getenv("IMPRESSION_COST_USD", "2.25"))
 DEFAULT_CONVERSION_VALUE_USD: float = float(os.getenv("CONVERSION_VALUE_USD", "50.0"))
 
 
@@ -79,6 +80,9 @@ class ProjectPaths:
         self.processed_parquet.parent.mkdir(parents=True, exist_ok=True)
         self.figures_dir.mkdir(parents=True, exist_ok=True)
         self.models_dir.mkdir(parents=True, exist_ok=True)
+
+    def val_predictions_parquet(self, target: str) -> Path:
+        return self.processed_parquet.parent / f"val_predictions_{target}.parquet"
 
     def test_predictions_parquet(self, target: str) -> Path:
         return self.processed_parquet.parent / f"test_predictions_{target}.parquet"

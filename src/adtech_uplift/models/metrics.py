@@ -1,9 +1,16 @@
-"""Exact Qini, AUQC, AUUC, Uplift@k, and Decile Uplift metrics with 0-div and tie guards."""
+"""Exact Qini, AUQC, AUUC, Uplift@k, Decile Calibration, Wald LATE & Permutation Importance."""
 
 from __future__ import annotations
 
+from collections.abc import Sequence
+from typing import Protocol
+
 import numpy as np
 import pandas as pd
+
+
+class _Predictable(Protocol):
+    def predict(self, X: np.ndarray) -> np.ndarray: ...
 
 
 def _validate_metric_arrays(
@@ -172,7 +179,7 @@ def compute_uplift_by_decile(
     treatment: np.ndarray,
     n_bins: int = 10,
 ) -> pd.DataFrame:
-    """Compute observed uplift and 95% Neyman SE per predicted uplift decile (1=highest)."""
+    """Compute observed uplift, predicted mean uplift, and 95% Neyman SE per decile."""
     y, u, w = _validate_metric_arrays(y_true, uplift_pred, treatment)
     if len(y) < n_bins:
         raise ValueError(f"Need at least {n_bins} samples to form {n_bins} bins, got {len(y)}.")
@@ -216,3 +223,81 @@ def compute_uplift_by_decile(
             }
         )
     return pd.DataFrame(records)
+
+
+def compute_calibration_error(decile_df: pd.DataFrame) -> dict[str, float]:
+    """Compute decile-level RMSE and MAE between predicted CATE and observed uplift."""
+    diffs = decile_df["mean_pred_uplift"].to_numpy(dtype=np.float64) - decile_df["uplift"].to_numpy(
+        dtype=np.float64
+    )
+    return {
+        "decile_calibration_rmse": float(np.sqrt(np.mean(diffs**2))),
+        "decile_calibration_mae": float(np.mean(np.abs(diffs))),
+    }
+
+
+def compute_late_and_exposure_summary(
+    y_true: np.ndarray,
+    treatment: np.ndarray,
+    exposure: np.ndarray,
+) -> dict[str, float]:
+    """Compute Intent-to-Treat (ITT) ATE vs. Wald LATE under one-sided noncompliance."""
+    y = np.asarray(y_true, dtype=np.float64).ravel()
+    w = np.asarray(treatment, dtype=np.int8).ravel()
+    d = np.asarray(exposure, dtype=np.float64).ravel()
+    if not (len(y) == len(w) == len(d)) or len(y) == 0:
+        raise ValueError("y_true, treatment, and exposure must have equal non-zero lengths.")
+
+    t_mask = w == 1
+    c_mask = w == 0
+    if not np.any(t_mask) or not np.any(c_mask):
+        raise ValueError("Both treatment and control groups must be non-empty.")
+
+    itt_ate = float(np.mean(y[t_mask]) - np.mean(y[c_mask]))
+    first_stage = float(np.mean(d[t_mask]) - np.mean(d[c_mask]))
+    exp_treat = float(np.mean(d[t_mask]))
+    exp_ctrl = float(np.mean(d[c_mask]))
+    wald_late = (itt_ate / first_stage) if abs(first_stage) > 1e-12 else 0.0
+
+    return {
+        "itt_ate": itt_ate,
+        "exposure_rate_treat": exp_treat,
+        "exposure_rate_ctrl": exp_ctrl,
+        "compliance_first_stage": first_stage,
+        "wald_late": wald_late,
+    }
+
+
+def compute_qini_permutation_importance(
+    estimator: _Predictable,
+    X: np.ndarray,
+    y_true: np.ndarray,
+    treatment: np.ndarray,
+    feature_names: Sequence[str],
+    n_repeats: int = 3,
+    seed: int = 42,
+) -> pd.DataFrame:
+    """Measure each feature's causal contribution via AUQC drop under random permutation."""
+    x_arr = np.asarray(X, dtype=np.float32)
+    base_preds = estimator.predict(x_arr)
+    base_auqc = compute_uplift_metrics(y_true, base_preds, treatment)["auqc"]
+
+    rng = np.random.default_rng(seed)
+    rows: list[dict[str, float | str]] = []
+    for col_idx, name in enumerate(feature_names):
+        drops: list[float] = []
+        for _ in range(n_repeats):
+            x_perm = x_arr.copy()
+            x_perm[:, col_idx] = rng.permutation(x_perm[:, col_idx])
+            perm_preds = estimator.predict(x_perm)
+            perm_auqc = compute_uplift_metrics(y_true, perm_preds, treatment)["auqc"]
+            drops.append(base_auqc - perm_auqc)
+        rows.append(
+            {
+                "feature": str(name),
+                "auqc_drop_mean": float(np.mean(drops)),
+                "auqc_drop_std": float(np.std(drops, ddof=1)) if len(drops) > 1 else 0.0,
+                "baseline_auqc": base_auqc,
+            }
+        )
+    return pd.DataFrame(rows).sort_values("auqc_drop_mean", ascending=False).reset_index(drop=True)

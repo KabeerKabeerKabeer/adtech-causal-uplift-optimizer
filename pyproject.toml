@@ -1,10 +1,11 @@
 [project]
 name = "adtech-causal-uplift-optimizer"
-version = "0.1.0"
-description = "Causal Uplift Modeling (T-Learner, X-Learner, LightGBM Uplift) and Marketing Budget Optimizer on Criteo Uplift v2.1"
+version = "2.0.0"
+description = "Causal Uplift Modeling (T-Learner, X-Learner, LightGBM Uplift, Propensity Baseline), Unit-Economics Budget Optimizer, and FastAPI Bidding Service on Criteo Uplift v2.1"
 readme = "README.md"
 requires-python = ">=3.12,<3.13"
 dependencies = [
+    "fastapi>=0.115.0,<1.0.0",
     "joblib>=1.4.0",
     "lightgbm>=4.7.0,<5.0.0",
     "matplotlib>=3.11.2,<4.0.0",
@@ -16,10 +17,12 @@ dependencies = [
     "scikit-learn>=1.9.1,<2.0.0",
     "scipy>=1.18.1,<2.0.0",
     "seaborn>=0.13.2,<0.14.0",
+    "uvicorn>=0.30.0,<1.0.0",
 ]
 
 [dependency-groups]
 dev = [
+    "httpx2>=0.1.0",
     "pytest>=9.2.0",
     "ruff>=0.17.6",
 ]
