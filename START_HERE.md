@@ -101,15 +101,15 @@ C:\Users\clain\Desktop\AdTech-Causal-Uplift-Optimizer\
 
 ## 4. Milestone M0–M4 Execution Checklist
 
-- [ ] **Milestone M0 — Environment, PowerShell 5.1, Git/GitHub & `uv` Bootstrap** ([docs/00_prerequisites_and_git_setup.md](./docs/00_prerequisites_and_git_setup.md))
+- [x] **Milestone M0 — Environment, PowerShell 5.1, Git/GitHub & `uv` Bootstrap** ([docs/00_prerequisites_and_git_setup.md](./docs/00_prerequisites_and_git_setup.md))
   - Install `Git.Git`, `GitHub.cli`, and `Microsoft.VCRedist.2015+.x64`; refresh PATH; configure `git` and `gh auth login`; verify UTF-8 no-BOM scaffolds; run `uv sync`; push initial `main` commit.
-- [ ] **Milestone M1 — Criteo v2.1 Ingestion, 1M Stratified Slice & Randomization Audit** ([docs/01_criteo_ingestion_and_stratified_slice.md](./docs/01_criteo_ingestion_and_stratified_slice.md))
+- [x] **Milestone M1 — Criteo v2.1 Ingestion, 1M Stratified Slice & Randomization Audit** ([docs/01_criteo_ingestion_and_stratified_slice.md](./docs/01_criteo_ingestion_and_stratified_slice.md))
   - Create `src/adtech_uplift/config.py` and `data/` modules; download `criteo-research-uplift-v2.1.csv.gz` from Hugging Face; stream `1,000,000`-row Parquet; verify `max(|SMD|) < 0.05` and baseline ATE; commit & push.
-- [ ] **Milestone M2 — Causal Uplift Models (`TLearner`, `XLearner`, `LightGBMUplift`) & MLflow** ([docs/02_causal_uplift_models_and_mlflow.md](./docs/02_causal_uplift_models_and_mlflow.md))
+- [x] **Milestone M2 — Causal Uplift Models (`TLearner`, `XLearner`, `LightGBMUplift`) & MLflow** ([docs/02_causal_uplift_models_and_mlflow.md](./docs/02_causal_uplift_models_and_mlflow.md))
   - Create `models/` modules; run stratified 60/20/20 split; train all 3 estimators on `conversion` and `visit`; log 6 runs to `sqlite:///mlflow.db`; save `reports/metrics.json`; commit & push.
-- [ ] **Milestone M3 — Executive ROI Charts & Marketing Budget Optimizer** ([docs/03_roi_charts_and_budget_optimizer.md](./docs/03_roi_charts_and_budget_optimizer.md))
+- [x] **Milestone M3 — Executive ROI Charts & Marketing Budget Optimizer** ([docs/03_roi_charts_and_budget_optimizer.md](./docs/03_roi_charts_and_budget_optimizer.md))
   - Create `optimization/` modules; compute optimal spend cutoff `b*` and 12-cell sensitivity CSV; render `qini_curves.png`, `uplift_by_decile.png`, and `net_roi_vs_budget.png` (`300 DPI`); commit & push.
-- [ ] **Milestone M4 — Tests, Quality Gate & Portfolio Polish** ([docs/04_executive_readme_and_portfolio_polish.md](./docs/04_executive_readme_and_portfolio_polish.md))
+- [x] **Milestone M4 — Tests, Quality Gate & Portfolio Polish** ([docs/04_executive_readme_and_portfolio_polish.md](./docs/04_executive_readme_and_portfolio_polish.md))
   - Create `tests/test_uplift.py` and `scripts/verify_and_summarize.py`; pass `ruff check`, `ruff format --check`, and `pytest -W error`; populate `README.md` strictly from local verified outputs; tag `v1.0.0` & push.
 
 ---

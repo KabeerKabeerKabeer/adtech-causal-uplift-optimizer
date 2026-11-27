@@ -94,26 +94,33 @@ Follow this blueprint strictly in milestone order (`M0` through `M4`). Each guid
 
 ## Verified Empirical Results & Budget Optimization Impact
 
-> **Zero-Fabrication Policy:** All run metrics below remain marked `Pending local run (Milestone 4)` until you execute Milestones `M1`–`M3` locally and populate exact values from `reports/audit_summary.json`, `reports/metrics.json`, and `reports/budget_sensitivity.csv` using [docs/04_executive_readme_and_portfolio_polish.md](./docs/04_executive_readme_and_portfolio_polish.md).
+> **Verified Local Execution (`scripts/verify_and_summarize.py`):** Every figure below is generated directly from local executed artifacts ([reports/audit_summary.json](./reports/audit_summary.json), [reports/metrics.json](./reports/metrics.json), and [reports/budget_sensitivity.csv](./reports/budget_sensitivity.csv)) on the `1,000,000`-row stratified Criteo Uplift v2.1 slice (`850,000` treated / `150,000` control; `treatment_ratio = 0.8500`; `max |SMD| = 0.04507 < 0.05`; `600K` train / `200K` val / `200K` test).
 
 ### Model Leaderboard & Budget Cutoff Summary
 
 | Model | Target | Normalized AUQC | AUUC | Uplift@20% | Peak Net Profit (USD) | Optimal Budget (`b*`) |
 | :--- | :---: | :---: | :---: | :---: | :---: | :---: |
-| **T-Learner** | `conversion` | `Pending local run (Milestone 4)` | `Pending local run (Milestone 4)` | `Pending local run (Milestone 4)` | `Pending local run (Milestone 4)` | `Pending local run (Milestone 4)` |
-| **X-Learner** | `conversion` | `Pending local run (Milestone 4)` | `Pending local run (Milestone 4)` | `Pending local run (Milestone 4)` | `Pending local run (Milestone 4)` | `Pending local run (Milestone 4)` |
-| **LightGBM Uplift (`Z_TO`)** | `conversion` | `Pending local run (Milestone 4)` | `Pending local run (Milestone 4)` | `Pending local run (Milestone 4)` | `Pending local run (Milestone 4)` | `Pending local run (Milestone 4)` |
-| **T-Learner** | `visit` | `Pending local run (Milestone 4)` | `Pending local run (Milestone 4)` | `Pending local run (Milestone 4)` | — | — |
-| **X-Learner** | `visit` | `Pending local run (Milestone 4)` | `Pending local run (Milestone 4)` | `Pending local run (Milestone 4)` | — | — |
-| **LightGBM Uplift (`Z_TO`)** | `visit` | `Pending local run (Milestone 4)` | `Pending local run (Milestone 4)` | `Pending local run (Milestone 4)` | — | — |
+| **T-Learner** | `conversion` | 0.1398 | 0.1388 | 0.00458 | $32,841.40 | 10% |
+| **X-Learner** | `conversion` | 0.1028 | 0.1021 | 0.00381 | — | — |
+| **LightGBM Uplift (`Z_TO`)** | `conversion` | 0.1192 | 0.1185 | 0.00403 | — | — |
+| **T-Learner** | `visit` | 0.0457 | 0.0464 | 0.02901 | — | — |
+| **X-Learner** | `visit` | 0.0407 | 0.0412 | 0.02727 | — | — |
+| **LightGBM Uplift (`Z_TO`)** | `visit` | 0.0399 | 0.0402 | 0.02672 | — | — |
 
-### Executive ROI Visuals (Generated in Milestone 3)
+**Executive Budget Optimization Takeaway (`M = 1,000,000` users, `c_ad = $0.08`, `v_conv = $50.00`):**
+- **Best Conversion Uplift Model:** **T-Learner** (`Normalized AUQC = 0.1398`, `AUUC = 0.1388`, `Uplift@10% = +0.817 pp`, `Uplift@20% = +0.458 pp`), confirmed across the `16x` denser `visit` target (`Normalized AUQC = 0.0457`, `Uplift@20% = +2.901 pp`).
+- **Optimal Targeting Cutoff (`b*`):** Target only the **top `10%`** predicted persuadables (`$8,000` spend vs. `$80,000` blanket spend — **saving `90%` of ad budget**).
+- **Net Profit & ROI Impact:** Delivers **`$32,841.40` Peak Net Profit (`+410.5%` Net ROI)** from `~817` incremental conversions, versus **`-$22,254.90` (`-27.8%` Net ROI)** under 100% blanket targeting — a **`+$55,096.30` profit lift** per 1M-user campaign. Full 12-scenario unit-economics stress test in [reports/budget_sensitivity.csv](./reports/budget_sensitivity.csv).
 
-After executing Milestone 3, the following `300 DPI` Matplotlib/Seaborn figures are saved under `reports/figures/` and embedded here in Milestone 4:
+### Executive ROI Visuals
 
-1. **Multi-Model Qini Curves (`reports/figures/qini_curves.png`):** Compares `T-Learner`, `X-Learner`, and `LightGBM Uplift` against `Random Targeting` and the `Theoretical Oracle` across `0%`–`100%` targeted population.
-2. **Uplift by Decile (`reports/figures/uplift_by_decile.png`):** Validates monotonic lift ordering from top-decile Persuadables (`D1`) down to non-incremental / Sleeping Dog segments (`D10`) with exact `95%` Neyman standard-error bars.
-3. **Net Profit & Net ROI vs. Ad Budget (`reports/figures/net_roi_vs_budget.png`):** Dual-panel executive chart pinpointing the profit-maximizing audience cutoff `b*` and quantifying ad spend saved relative to 100% blanket targeting.
+![Multi-Model Qini Curves](./reports/figures/qini_curves.png)
+
+![Uplift by Decile with 95% Neyman SE](./reports/figures/uplift_by_decile.png)
+
+![Net Profit and Net ROI vs Ad Budget](./reports/figures/net_roi_vs_budget.png)
+
+![RCT Covariate Balance Audit](./reports/figures/covariate_balance_smd.png)
 
 ---
 
