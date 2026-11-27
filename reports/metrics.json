@@ -81,5 +81,148 @@
         "mlflow_run_id": "9af099b02c424a268d1ab1fbe7ca1f96"
       }
     }
+  },
+  "budget_optimization": {
+    "target": "conversion",
+    "best_model": "t_learner",
+    "best_model_label": "T-Learner",
+    "campaign_size": 1000000,
+    "ad_cost_per_user_usd": 0.08,
+    "conversion_value_usd": 50.0,
+    "optimal_cutoff": {
+      "b_star": 0.1,
+      "b_star_pct": 10.0,
+      "optimal_spend_usd": 8000.0,
+      "incr_conversions_at_b_star": 816.8279385744074,
+      "max_net_profit_usd": 32841.39692872037,
+      "roi_at_b_star_pct": 410.5174616090046,
+      "blanket_spend_usd": 80000.0,
+      "blanket_net_profit_usd": -22254.901960784307,
+      "blanket_roi_pct": -27.818627450980383,
+      "profit_lift_vs_blanket_usd": 55096.29888950468,
+      "spend_saved_vs_blanket_pct": 90.0
+    },
+    "deciles": [
+      {
+        "decile": 1,
+        "n_total": 20000,
+        "n_treat": 17247,
+        "n_ctrl": 2753,
+        "mean_pred_uplift": 0.012722820251983598,
+        "rate_treat": 0.023424363657447673,
+        "rate_ctrl": 0.015256084271703597,
+        "uplift": 0.008168279385744076,
+        "se": 0.0026048980915206513,
+        "ci95": 0.005105600259380476
+      },
+      {
+        "decile": 2,
+        "n_total": 20000,
+        "n_treat": 16985,
+        "n_ctrl": 3015,
+        "mean_pred_uplift": 0.0003458676488922322,
+        "rate_treat": 0.0011775095672652341,
+        "rate_ctrl": 0.0009950248756218905,
+        "uplift": 0.00018248469164334363,
+        "se": 0.0006317077831982225,
+        "ci95": 0.0012381472550685162
+      },
+      {
+        "decile": 3,
+        "n_total": 20000,
+        "n_treat": 16992,
+        "n_ctrl": 3008,
+        "mean_pred_uplift": 5.058288803102189e-05,
+        "rate_treat": 0.00023540489642184556,
+        "rate_ctrl": 0.0003324468085106383,
+        "uplift": -9.704191208879273e-05,
+        "se": 0.0003526645725173208,
+        "ci95": 0.0006912225621339488
+      },
+      {
+        "decile": 4,
+        "n_total": 20000,
+        "n_treat": 17023,
+        "n_ctrl": 2977,
+        "mean_pred_uplift": -1.2808166333042414e-05,
+        "rate_treat": 0.00011748810432943665,
+        "rate_ctrl": 0.0,
+        "uplift": 0.00011748810432943665,
+        "se": 8.307419497180644e-05,
+        "ci95": 0.00016282542214474062
+      },
+      {
+        "decile": 5,
+        "n_total": 20000,
+        "n_treat": 16896,
+        "n_ctrl": 3104,
+        "mean_pred_uplift": -3.109973986275536e-05,
+        "rate_treat": 0.0,
+        "rate_ctrl": 0.0,
+        "uplift": 0.0,
+        "se": 0.0,
+        "ci95": 0.0
+      },
+      {
+        "decile": 6,
+        "n_total": 20000,
+        "n_treat": 16913,
+        "n_ctrl": 3087,
+        "mean_pred_uplift": -4.2915683638987866e-05,
+        "rate_treat": 0.00011825223201087921,
+        "rate_ctrl": 0.00032393909944930353,
+        "uplift": -0.00020568686743842432,
+        "se": 0.0003345563060497676,
+        "ci95": 0.0006557303598575445
+      },
+      {
+        "decile": 7,
+        "n_total": 20000,
+        "n_treat": 16979,
+        "n_ctrl": 3021,
+        "mean_pred_uplift": -5.3175452510911695e-05,
+        "rate_treat": 0.0,
+        "rate_ctrl": 0.0,
+        "uplift": 0.0,
+        "se": 0.0,
+        "ci95": 0.0
+      },
+      {
+        "decile": 8,
+        "n_total": 20000,
+        "n_treat": 17016,
+        "n_ctrl": 2984,
+        "mean_pred_uplift": -8.17753693610879e-05,
+        "rate_treat": 0.0001763046544428773,
+        "rate_ctrl": 0.0003351206434316354,
+        "uplift": -0.0001588159889887581,
+        "se": 0.0003502366887794736,
+        "ci95": 0.0006864639100077683
+      },
+      {
+        "decile": 9,
+        "n_total": 20000,
+        "n_treat": 17010,
+        "n_ctrl": 2990,
+        "mean_pred_uplift": -0.00019233965165750574,
+        "rate_treat": 0.0006466784244562022,
+        "rate_ctrl": 0.0,
+        "uplift": 0.0006466784244562022,
+        "se": 0.00019492355586649563,
+        "ci95": 0.00038205016949833143
+      },
+      {
+        "decile": 10,
+        "n_total": 20000,
+        "n_treat": 16939,
+        "n_ctrl": 3061,
+        "mean_pred_uplift": -0.0019670477943233822,
+        "rate_treat": 0.004663793612373812,
+        "rate_ctrl": 0.003266906239790918,
+        "uplift": 0.0013968873725828937,
+        "se": 0.0011568013932310049,
+        "ci95": 0.0022673307307327696
+      }
+    ]
   }
 }
