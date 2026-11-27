@@ -1,0 +1,69 @@
+# Python
+__pycache__/
+*.py[cod]
+*$py.class
+*.so
+.Python
+build/
+dist/
+*.egg-info/
+
+# Virtual environments
+.venv/
+venv/
+ENV/
+
+# Raw & processed datasets (NEVER commit large datasets)
+data/
+data/raw/
+data/processed/
+*.csv
+*.csv.gz
+*.parquet
+*.feather
+
+# MLflow tracking databases & artifact stores
+mlflow.db
+mlflow.db-shm
+mlflow.db-wal
+mlruns/
+mlartifacts/
+
+# Trained model binaries
+models/
+models/*.pkl
+models/*.joblib
+models/*.lgb
+models/*.txt
+*.pkl
+*.joblib
+*.lgb
+*.onnx
+
+# Environment & Secrets
+.env
+.env.*
+!.env.example
+*.pem
+*.key
+
+# Tool caches
+.pytest_cache/
+.ruff_cache/
+.mypy_cache/
+.coverage
+htmlcov/
+
+# OS & IDE
+.DS_Store
+Thumbs.db
+.vscode/
+.idea/
+
+# Keep portfolio outputs under reports/ trackable
+!reports/
+!reports/figures/
+!reports/figures/*.png
+!reports/metrics.json
+!reports/audit_summary.json
+!reports/budget_sensitivity.csv

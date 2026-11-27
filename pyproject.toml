@@ -1,0 +1,59 @@
+[project]
+name = "adtech-causal-uplift-optimizer"
+version = "0.1.0"
+description = "Causal Uplift Modeling (T-Learner, X-Learner, LightGBM Uplift) and Marketing Budget Optimizer on Criteo Uplift v2.1"
+readme = "README.md"
+requires-python = ">=3.12,<3.13"
+dependencies = [
+    "joblib>=1.4.0",
+    "lightgbm>=4.7.0,<5.0.0",
+    "matplotlib>=3.11.2,<4.0.0",
+    "mlflow>=3.18.0,<4.0.0",
+    "numpy>=2.5.0,<3.0.0",
+    "pandas>=3.1.1,<4.0.0",
+    "pyarrow>=26.0.1",
+    "python-dotenv>=1.0.1",
+    "scikit-learn>=1.9.1,<2.0.0",
+    "scipy>=1.18.1,<2.0.0",
+    "seaborn>=0.13.2,<0.14.0",
+]
+
+[dependency-groups]
+dev = [
+    "pytest>=9.2.0",
+    "ruff>=0.17.6",
+]
+
+[tool.uv]
+package = false
+
+[tool.ruff]
+target-version = "py312"
+line-length = 100
+extend-exclude = ["*.md", "data", "mlruns", "mlartifacts", "models", "reports"]
+
+[tool.ruff.lint]
+select = [
+    "E",
+    "F",
+    "W",
+    "I",
+    "UP",
+    "B",
+    "SIM",
+    "S",
+]
+ignore = [
+    "S101",
+]
+
+[tool.ruff.lint.per-file-ignores]
+"tests/**/*.py" = ["S105", "S106", "S108"]
+
+[tool.pytest.ini_options]
+pythonpath = ["."]
+testpaths = ["tests"]
+addopts = "-q --strict-markers"
+markers = [
+    "slow: tests involving larger synthetic or sampled datasets",
+]
