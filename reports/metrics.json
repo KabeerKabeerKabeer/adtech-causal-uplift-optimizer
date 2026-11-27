@@ -1,0 +1,85 @@
+{
+  "split_sizes": {
+    "train": 600000,
+    "val": 200000,
+    "test": 200000
+  },
+  "targets": {
+    "conversion": {
+      "t_learner": {
+        "auqc": 0.1397886663719474,
+        "qini_auc_raw": 59.45632513110914,
+        "auuc": 0.1387686582723006,
+        "uplift_at_10": 0.008168279385744076,
+        "uplift_at_20": 0.0045844071569731085,
+        "uplift_at_30": 0.0031138904663962916,
+        "ate_test": 0.0011549019607843135,
+        "train_seconds": 3.511,
+        "predict_seconds": 0.647,
+        "mlflow_run_id": "c96c32a3c29e41d888415c1ea5e6cc3e"
+      },
+      "x_learner": {
+        "auqc": 0.10282019028929708,
+        "qini_auc_raw": 43.73252011444734,
+        "auuc": 0.10211263779419424,
+        "uplift_at_10": 0.006429499657143935,
+        "uplift_at_20": 0.0038086855989425475,
+        "uplift_at_30": 0.002850392382331152,
+        "ate_test": 0.0011549019607843135,
+        "train_seconds": 31.284,
+        "predict_seconds": 2.963,
+        "mlflow_run_id": "c69b7baba1dc442d83c6340c22f75745"
+      },
+      "lightgbm_uplift": {
+        "auqc": 0.1191689716430089,
+        "qini_auc_raw": 50.686148651665945,
+        "auuc": 0.1185428357721179,
+        "uplift_at_10": 0.007446333059862592,
+        "uplift_at_20": 0.004033025080481542,
+        "uplift_at_30": 0.002946531200463577,
+        "ate_test": 0.0011549019607843135,
+        "train_seconds": 6.279,
+        "predict_seconds": 1.712,
+        "mlflow_run_id": "9c3edb605d8f43a0800e4cfa1d99e2fb"
+      }
+    },
+    "visit": {
+      "t_learner": {
+        "auqc": 0.045718419295780605,
+        "qini_auc_raw": 319.4428235539567,
+        "auuc": 0.046442042637195736,
+        "uplift_at_10": 0.0461416888753034,
+        "uplift_at_20": 0.029009402437970594,
+        "uplift_at_30": 0.02245292375686099,
+        "ate_test": 0.009547058823529415,
+        "train_seconds": 9.947,
+        "predict_seconds": 3.021,
+        "mlflow_run_id": "25762300c8a24ddfb2e25c727456ad8e"
+      },
+      "x_learner": {
+        "auqc": 0.040728877344598735,
+        "qini_auc_raw": 284.57999597422986,
+        "auuc": 0.04116393071572445,
+        "uplift_at_10": 0.04734572768416173,
+        "uplift_at_20": 0.027273424748165104,
+        "uplift_at_30": 0.021678286392656773,
+        "ate_test": 0.009547058823529415,
+        "train_seconds": 36.221,
+        "predict_seconds": 2.969,
+        "mlflow_run_id": "8be419e1e7a84a51a261b6c5cdf9fd9d"
+      },
+      "lightgbm_uplift": {
+        "auqc": 0.03992276411734587,
+        "qini_auc_raw": 278.9475377793856,
+        "auuc": 0.04024587313814769,
+        "uplift_at_10": 0.04615816491495969,
+        "uplift_at_20": 0.02671664070612667,
+        "uplift_at_30": 0.02092771145842226,
+        "ate_test": 0.009547058823529415,
+        "train_seconds": 7.927,
+        "predict_seconds": 1.993,
+        "mlflow_run_id": "9af099b02c424a268d1ab1fbe7ca1f96"
+      }
+    }
+  }
+}
