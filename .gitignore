@@ -14,9 +14,9 @@ venv/
 ENV/
 
 # Raw & processed datasets (NEVER commit large datasets)
-data/
-data/raw/
-data/processed/
+/data/
+/data/raw/
+/data/processed/
 *.csv
 *.csv.gz
 *.parquet
@@ -26,15 +26,15 @@ data/processed/
 mlflow.db
 mlflow.db-shm
 mlflow.db-wal
-mlruns/
-mlartifacts/
+/mlruns/
+/mlartifacts/
 
 # Trained model binaries
-models/
-models/*.pkl
-models/*.joblib
-models/*.lgb
-models/*.txt
+/models/
+/models/*.pkl
+/models/*.joblib
+/models/*.lgb
+/models/*.txt
 *.pkl
 *.joblib
 *.lgb

@@ -30,7 +30,7 @@ package = false
 [tool.ruff]
 target-version = "py312"
 line-length = 100
-extend-exclude = ["*.md", "data", "mlruns", "mlartifacts", "models", "reports"]
+extend-exclude = ["*.md", "/data", "/mlruns", "/mlartifacts", "/models", "/reports"]
 
 [tool.ruff.lint]
 select = [
